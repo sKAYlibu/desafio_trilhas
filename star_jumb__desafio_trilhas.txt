@@ -1,0 +1,136 @@
+kaplay({
+    background: "#FCE7EF",
+});
+
+// GRAVIDADE
+setGravity(1600);
+
+// Força do pulo
+const FORCA_PULO = 500;
+
+// Velocidade dos obstáculos
+const VELOCIDADE = 220;
+
+// Chão
+const chao = add([
+    rect(width(), 48),
+    pos(0, height() - 48),
+    area(),
+    body({ isStatic: true }),
+    color(255, 218, 230),
+]);
+
+// Estrela azul: personagem
+const jogador = add([
+    text("★", { size: 52 }),
+    pos(80, height() - 48),
+    anchor("bot"),
+    area(),
+    body(),
+    color(60, 130, 255),
+]);
+// Altura e largura dos obstáculos
+const alturas = [70, 120, 180, 240, 290];
+const larguras = [55, 65, 75, 85, 95];
+
+let indice = 0;
+let bloco = null;
+let terminou = false;
+
+// Criar um obstáculo por vez
+function criarBloco() {
+
+    if (indice >= alturas.length) {
+        terminou = true;
+
+        add([
+            text("VOCE GANHOU!", { size: 32 }),
+            pos(center()),
+            anchor("center"),
+            color(220, 120, 170),
+        ]);
+
+        return;
+    }
+
+    bloco = add([
+        rect(larguras[indice], alturas[indice]),
+        pos(width() + 100, height() - 48 - alturas[indice]),
+        area(),
+        color(235, 170, 205),
+    ]);
+}
+
+// Primeiro obstáculo
+criarBloco();
+
+// Movimento e verificação
+onUpdate(() => {
+
+    if (terminou || !bloco) return;
+
+    // Move o obstáculo
+    bloco.pos.x -= VELOCIDADE * dt();
+
+    // Limites da estrela
+    const estrelaEsquerda = jogador.pos.x - 22;
+    const estrelaDireita = jogador.pos.x + 22;
+    const estrelaTopo = jogador.pos.y - 52;
+    const estrelaBase = jogador.pos.y;
+
+    // Limites do obstáculo
+    const blocoEsquerda = bloco.pos.x;
+    const blocoDireita = bloco.pos.x + larguras[indice];
+    const blocoTopo = bloco.pos.y;
+    const blocoBase = height() - 48;
+
+    // Verifica colisão real
+    const bateu =
+        estrelaDireita > blocoEsquerda &&
+        estrelaEsquerda < blocoDireita &&
+        estrelaBase > blocoTopo &&
+        estrelaTopo < blocoBase;
+
+    if (bateu) {
+
+        terminou = true;
+
+        add([
+            text("VOCE PERDEU!", { size: 32 }),
+            pos(center()),
+            anchor("center"),
+            color(220, 100, 140),
+        ]);
+
+        return;
+    }
+
+    // Só conta quando realmente ultrapassar
+    if (blocoDireita < estrelaEsquerda) {
+
+        bloco.destroy();
+        indice++;
+
+        criarBloco();
+    }
+});
+// PULO COM ALTURA VARIÁVEL
+let tempoPulo = 0;
+
+onKeyPress("space", () => {
+    if (jogador.isGrounded()) {
+        jogador.jump(FORCA_PULO);
+        tempoPulo = 0;
+    }
+});
+
+onUpdate(() => {
+    if (
+        isKeyDown("space") &&
+        jogador.isJumping() &&
+        tempoPulo < 0.25
+    ) {
+        jogador.vel.y -= 2960 * dt();
+        tempoPulo += dt();
+    }
+});
